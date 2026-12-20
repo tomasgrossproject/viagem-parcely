@@ -1,0 +1,5 @@
+/data/*
+!/data/.gitkeep
+/public/tiles/
+*.sqlite
+*.importing
