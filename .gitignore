@@ -3,3 +3,4 @@
 /public/tiles/
 *.sqlite
 *.importing
+.DS_Store
