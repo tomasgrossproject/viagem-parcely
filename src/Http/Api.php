@@ -61,9 +61,13 @@ final class Api
 
     private function tile(int $z, int $x, int $y): Response
     {
-        $max = 2 ** $z;
+        $max = 2 ** min($z, 30);
         if ($z > 22 || $x >= $max || $y >= $max) {
             return Response::error(400, 'Neplatná dlaždice');
+        }
+        $headers = ['Content-Type' => 'application/vnd.mapbox-vector-tile', 'Cache-Control' => 'public, max-age=86400'];
+        if ($z < $this->config['tiles']['min_zoom'] || $z > $this->config['tiles']['max_zoom']) {
+            return new Response(200, '', $headers); // mimo rozsah zoomů: prázdná dlaždice, do cache se neukládá
         }
         $cache = new TileCache($this->config['tile_cache_dir']);
         $data = $cache->get($z, $x, $y);
@@ -72,11 +76,7 @@ final class Api
             $data = (new TileBuilder($this->pdo(), $this->config['tiles']))->build($z, $x, $y);
             $cache->put($z, $x, $y, $data);
         }
-        return new Response(200, $data, [
-            'Content-Type' => 'application/vnd.mapbox-vector-tile',
-            'Cache-Control' => 'public, max-age=86400',
-            'X-Tile-Cache' => $hit ? 'HIT' : 'MISS',
-        ]);
+        return new Response(200, $data, $headers + ['X-Tile-Cache' => $hit ? 'HIT' : 'MISS']);
     }
 
     private function repository(): ParcelRepository

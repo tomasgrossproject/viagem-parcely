@@ -176,10 +176,13 @@ final class TileBuilder
                 }
                 $points = array_map(static fn ($p) => [(int) round($p[0]), (int) round($p[1])], $points);
                 $area = RingOps::signedArea($points);
+                $isExterior = $ringIndex === 0;
                 if ($area == 0.0) {
+                    if ($isExterior) {
+                        break; // bez vnějšího obrysu by otvory zůstaly "viset" – neplatná geometrie
+                    }
                     continue;
                 }
-                $isExterior = $ringIndex === 0;
                 if (($isExterior && $area < 0) || (!$isExterior && $area > 0)) {
                     $points = array_reverse($points);
                 }
