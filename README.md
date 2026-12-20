@@ -133,7 +133,7 @@ odpovídající zoomu:
 
 Vykreslení dělá MapLibre GL přes WebGL, takže i tisíce polygonů na obrazovce jsou plynulé.
 
-**Kodér MVT jsem napsal sám** (~170 řádků, `src/Tiles/MvtEncoder.php`). Pro PHP není standardní knihovna
+**Kodér MVT jsem napsal sám** (~200 řádků i s komentáři, `src/Tiles/MvtEncoder.php`). Pro PHP není standardní knihovna
 a formát je jednoduchý (protobuf: varinty, zigzag, příkazy MoveTo/LineTo/ClosePath). Ověřeno dekódováním
 v Pythonu (`mapbox-vector-tile`) a vykreslením v MapLibre.
 
