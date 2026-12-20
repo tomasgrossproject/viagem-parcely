@@ -166,22 +166,30 @@ a právě na celém okrese se ukáže, jestli řešení výkonu funguje.
   SQLite porovnával číslo s textem. Na malých zoomech proto zmizely všechny parcely. Oprava: `CAST(:prah AS REAL)`.
 - **Když se nenačte font pro popisky, MapLibre nevykreslí celou dlaždici** (ani polygony). Fonty jsem
   proto přibalil do projektu (`public/fonts`), aplikace tak nezávisí na cizím serveru.
+- **Prohlížeč si držel staré dlaždice.** Po novém importu Safari ukazovalo dlaždice z dřívějšího importu,
+  protože je měl v cache. Do adresy dlaždic proto přidávám datum importu (`?v=…`), takže každý import
+  má vlastní adresy a cache prohlížeče se nemusí ručně mazat.
 - **Vlastníci nejsou v otevřených datech.** RÚIAN neobsahuje vlastníky ani LV – ty jsou jen v Nahlížení
   do KN (omezeně) nebo placeně přes dálkový přístup ČÚZK. Proto odkaz na parcelu v Nahlížení do KN.
 
-### Výkon (měřeno)
+### Výkon (měřeno na skutečných datech)
 
-Zátěžový test na syntetickém „okrese“ (250 tisíc parcel, ~20 bodů na parcelu, centrum záměrně hustší než
-reálný Jičín), vygenerovaném `tests/generate-synthetic.php` ve stejném formátu jako data ČÚZK:
+Celý okres Jičín (MacBook Air, PHP 8.3, vestavěný server):
 
 | | |
 |---|---|
-| import 250 tis. parcel | ~20 s, ~2 MB RAM, databáze ~110 MB |
-| dlaždice z10–z12 (pohled na okres) | typicky 10–80 kB, generování desítky ms |
-| nejhustší dlaždice (z13, centrum) | ~300 kB, ~250 ms při prvním vygenerování, pak statický soubor |
-| dlaždice z16 | do ~75 kB, ~1 ms |
+| import 111 obcí | **271 714 parcel**, 240 katastrálních území, 45 508 budov, 31 865 adres za **37 s**, max. **2 MB RAM** |
+| přehled okresu (z10–z11) | dlaždice do ~100–200 kB |
+| nejtěžší dlaždice (z12–z14, centrum Jičína) | ~210 kB, vygenerování do ~0,3 s, pak statický soubor |
+| detail (z14) | průměrně ~28 ms na dlaždici |
 
-`php bin/warm-tiles.php --max=16 --statistika` vypíše stejné tabulky pro skutečná data.
+Původní prahy dávaly na zoomu 11 dlaždice až 360 kB (skutečná pole jsou větší než v mém syntetickém testu,
+takže se jich do přehledu vešlo víc). Po zvýšení prahů pro malé parcely na z10–z13 klesly největší dlaždice
+na ~200 kB, detail od z14 se nezměnil.
+
+Předtím jsem výkon ladil na syntetickém „okrese“ (250 tisíc parcel, `tests/generate-synthetic.php`)
+ve stejném formátu jako data ČÚZK. Tabulku pro aktuální data vypíše
+`php bin/warm-tiles.php --max=16 --statistika`.
 
 ### Co bych s víc časem řešil jinak / navíc
 

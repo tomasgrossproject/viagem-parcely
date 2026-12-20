@@ -70,7 +70,8 @@ const map = new maplibregl.Map({
             },
             parcely: {
                 type: 'vector',
-                tiles: [location.origin + '/tiles/{z}/{x}/{y}.pbf'],
+                // ?v=<datum importu>: po novém importu se nepoužijí staré dlaždice z cache prohlížeče
+                tiles: [location.origin + '/tiles/{z}/{x}/{y}.pbf?v=' + encodeURIComponent(window.DATA_VERSION ?? '0')],
                 minzoom: 7,
                 maxzoom: MAX_TILE_ZOOM, // nad z16 MapLibre dlaždice z16 jen zvětšuje (overzoom)
                 attribution: 'Parcely: RÚIAN © <a href="https://www.cuzk.gov.cz">ČÚZK</a>',

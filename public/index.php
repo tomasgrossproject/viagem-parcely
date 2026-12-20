@@ -22,8 +22,23 @@ $config = require __DIR__ . '/../src/bootstrap.php';
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 if ($path === '/') {
+    // Verze dat (datum importu) se přidává do adresy dlaždic. Po novém importu tak
+    // prohlížeč nepoužije dlaždice ze své cache, které ještě odpovídají starým datům.
+    $version = '0';
+    try {
+        $pdo = Viagem\Database::connect($config['db_path']);
+        $version = (string) $pdo->query("SELECT hodnota FROM meta WHERE klic = 'importovano'")->fetchColumn();
+    } catch (Throwable) {
+        // bez databáze aplikace ukáže chybu ve stavovém řádku, stránka se načte i tak
+    }
     header('Content-Type: text/html; charset=utf-8');
-    readfile(__DIR__ . '/index.html');
+    header('Cache-Control: no-cache');
+    echo str_replace(
+        '<script src="app.js"></script>',
+        '<script>window.DATA_VERSION = ' . json_encode($version) . ';</script>' . "\n"
+            . '<script src="app.js?v=' . rawurlencode($version) . '"></script>',
+        (string) file_get_contents(__DIR__ . '/index.html'),
+    );
     return;
 }
 

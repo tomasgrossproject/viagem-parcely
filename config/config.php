@@ -31,7 +31,7 @@ return [
         // Na menších zoomech vynecháváme parcely menší než N jednotek dlaždice
         // (4096 jednotek = šířka dlaždice). Jinak by dlaždice celého okresu
         // obsahovala statisíce neviditelných polygonů.
-        'parcel_min_size' => [10 => 64, 11 => 48, 12 => 40, 13 => 26, 14 => 10],
+        'parcel_min_size' => [10 => 110, 11 => 80, 12 => 60, 13 => 34, 14 => 10],
         // Pojistka: maximální počet parcel v jedné dlaždici (bereme největší)
         'parcel_max_features' => 12000,
         'label_min_zoom' => 15,
