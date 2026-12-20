@@ -148,6 +148,7 @@ map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 init();
 
 async function init() {
+    const parcelFromUrl = new URLSearchParams(location.search).get('parcela');
     renderLegend();
     try {
         const [summary, areas] = await Promise.all([getJson('/api/stav'), getJson('/api/ku')]);
@@ -156,23 +157,28 @@ async function init() {
         document.getElementById('status').textContent =
             `${fmt(summary.pocet_parcel)} parcel · ${summary.pocet_ku} katastrálních území · `
             + `${summary.pocet_obci} obcí · data RÚIAN ČÚZK, import ${date}`;
-        const fromUrl = new URLSearchParams(location.search).get('parcela');
-        if (!fromUrl && !location.hash.includes('mapa=') && summary.bbox) {
+        if (!parcelFromUrl && !location.hash.includes('mapa=') && summary.bbox) {
             map.fitBounds(summary.bbox, { padding: 30, duration: 0 });
         }
     } catch (e) {
         document.getElementById('status').textContent = 'Chyba: ' + e.message;
     }
     updateZoomHint();
+    // Sdílitelný odkaz ?parcela=ID otevře rovnou detail parcely
+    if (parcelFromUrl) {
+        selectParcel(Number(parcelFromUrl), { fly: true });
+    }
 }
 
-// Parcela z adresy (?parcela=ID) – sdílitelný odkaz. Zdroj "vybrana" existuje až po načtení stylu.
-map.on('load', () => {
-    const fromUrl = new URLSearchParams(location.search).get('parcela');
-    if (fromUrl) {
-        selectParcel(Number(fromUrl), { fly: true });
+/**
+ * Počká, až styl mapy vytvoří zdroje (do zdroje "vybrana" jde zapisovat až potom).
+ * Pozor: map.isStyleLoaded() tu nepoužívám – vrací false i ve chvíli, kdy se jen načítají dlaždice.
+ */
+async function styleReady() {
+    while (!map.getSource('vybrana')) {
+        await new Promise((resolve) => map.once('styledata', resolve));
     }
-});
+}
 
 map.on('zoomend', updateZoomHint);
 
@@ -237,6 +243,7 @@ async function selectParcel(id, { fly = false } = {}) {
     try {
         const p = await getJson('/api/parcely/' + id);
         if (state.selectedId !== id) return; // mezitím uživatel klikl jinam
+        await styleReady();
         map.getSource('vybrana').setData({ type: 'Feature', geometry: p.geometrie, properties: {} });
         content.innerHTML = renderParcel(p);
         if (fly && p.geometrie) {
