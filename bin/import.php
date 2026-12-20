@@ -38,6 +38,12 @@ if (isset($options['help'])) {
 
 $log = static fn (string $msg) => fwrite(STDOUT, '[' . date('H:i:s') . "] $msg\n");
 
+set_exception_handler(static function (Throwable $e): void {
+    fwrite(STDERR, "\nChyba: {$e->getMessage()}\n");
+    fwrite(STDERR, "Už stažené soubory zůstaly v data/vfr, opakovaný import pokračuje od chybějících.\n");
+    exit(1);
+});
+
 // Co importovat: buď lokální soubory, nebo seznam obcí ke stažení
 $sources = [];
 if (isset($options['soubor'])) {
@@ -54,7 +60,7 @@ if (isset($options['soubor'])) {
     $i = 0;
     foreach ($obce as $kod => $nazev) {
         $i++;
-        $log(sprintf('Stahuji %d/%d: %s (%d)', $i, count($obce), $nazev, $kod));
+        $log(sprintf('Data obce %d/%d: %s (%d)', $i, count($obce), $nazev, $kod));
         $sources[] = [
             'label' => "$nazev ($kod)",
             'path' => $downloader->fetch((int) $kod, isset($options['znovu-stahnout'])),
@@ -82,8 +88,9 @@ $total = $importer->finish(['zdroje' => count($sources)]);
 (new TileCache($config['tile_cache_dir']))->clear();
 
 $log(sprintf(
-    'Hotovo za %.0f s: %d parcel, %d katastrálních území, %d budov, %d adres. Databáze: %s',
+    'Hotovo za %.0f s (paměť max. %d MB): %d parcel, %d katastrálních území, %d budov, %d adres. Databáze: %s',
     microtime(true) - $started,
+    memory_get_peak_usage(true) / 1048576,
     $total['parcela'] ?? 0,
     $total['ku'] ?? 0,
     $total['stavebni_objekt'] ?? 0,

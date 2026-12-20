@@ -24,7 +24,7 @@ use Viagem\Geo\Wkb;
  * Vrstvy v dlaždici:
  *   ku               – hranice katastrálních území (polygon)
  *   ku_popisky       – bod pro popisek KÚ
- *   parcely          – parcely (polygon): id, cislo, druh
+ *   parcely          – parcely (polygon): ID prvku = ID parcely, vlastnost druh
  *   parcely_popisky  – definiční bod parcely pro popisek parcelního čísla
  */
 final class TileBuilder
@@ -94,7 +94,8 @@ final class TileBuilder
             // "natažená" 1/cos(lat), proto je práh pro výšku menší.
             $unitDeg = 360 / (2 ** $z) / $this->extent;
             $cosLat = cos(deg2rad(($bbox[1] + $bbox[3]) / 2));
-            $sql .= ' AND ((r.max_lon - r.min_lon) >= :sx OR (r.max_lat - r.min_lat) >= :sy)
+            // CAST: PDO předává čísla jako text a výraz (max - min) by se s textem porovnal špatně
+            $sql .= ' AND ((r.max_lon - r.min_lon) >= CAST(:sx AS REAL) OR (r.max_lat - r.min_lat) >= CAST(:sy AS REAL))
                       ORDER BY (r.max_lon - r.min_lon) * (r.max_lat - r.min_lat) DESC
                       LIMIT ' . (int) $this->config['parcel_max_features'];
             $params += [
@@ -106,7 +107,12 @@ final class TileBuilder
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
         $withLabels = $z >= $this->config['label_min_zoom'];
-        $tolerance = $z >= $this->config['max_zoom'] ? 0.5 : 1.0;
+        // tolerance zjednodušení v jednotkách dlaždice (4096 = šířka dlaždice, tj. ~8 jednotek na pixel)
+        $tolerance = match (true) {
+            $z >= $this->config['max_zoom'] => 0.5,
+            $z >= 14 => 1.0,
+            default => 2.0,
+        };
 
         foreach ($stmt as $row) {
             $rings = $this->toTileRings(Wkb::decode($row['geom']), $proj, $tolerance);
@@ -114,17 +120,17 @@ final class TileBuilder
                 continue;
             }
             $id = (int) $row['id'];
-            $cislo = Codelists::parcelNumber($row['kmenove_cislo'], $row['pododdeleni'], $row['druh_cislovani']);
+            // U polygonu jen to, co potřebuje vykreslení (barva podle druhu). ID je v ID prvku,
+            // parcelní číslo je jen ve vrstvě popisků – každý bajt navíc se násobí tisíci parcel.
             $enc->addPolygon('parcely', $rings, [
-                'id' => $id,
-                'cislo' => $cislo,
                 'druh' => $row['druh_pozemku'] === null ? null : (int) $row['druh_pozemku'],
             ], $id);
 
             if ($withLabels && $row['label_lon'] !== null) {
                 [$px, $py] = $proj->project((float) $row['label_lon'], (float) $row['label_lat']);
                 if ($proj->isInside($px, $py)) {
-                    $enc->addPoint('parcely_popisky', (int) round($px), (int) round($py), ['cislo' => $cislo, 'id' => $id], $id);
+                    $cislo = Codelists::parcelNumber($row['kmenove_cislo'], $row['pododdeleni'], $row['druh_cislovani']);
+                    $enc->addPoint('parcely_popisky', (int) round($px), (int) round($py), ['cislo' => $cislo], $id);
                 }
             }
         }
