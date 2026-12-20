@@ -203,9 +203,13 @@ ve stejném formátu jako data ČÚZK. Tabulku pro aktuální data vypíše
 - Docker image, CI s testy a end-to-end test frontendu (Playwright).
 - Testy na kompletních reálných souborech v CI (teď testuji na výřezu reálných dat + syntetické zátěži).
 
-### Čas
+### Čas a postup
 
-_(doplnit)_
+Úlohu jsem řešil s AI asistentem (Claude), podobně jako bych ho používal v práci. Já jsem dělal zadání
+a rozhodnutí o rozsahu (celý okres), testování a ověření výsledků na skutečných datech: import všech
+111 obcí, porovnání detailu parcel s Nahlížením do KN, překryv s oficiální katastrální mapou ČÚZK
+a odladění velikosti dlaždic podle měření (viz výše). Celkem zhruba 2 hodiny včetně důkladného přečtení
+zadání, promyšlení postupu a kontroly výsledku.
 
 ---
 
