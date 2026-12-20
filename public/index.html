@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Parcely – okres Jičín</title>
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <strong>Parcely</strong>
+        <span class="muted">okres Jičín</span>
+    </div>
+
+    <div class="search">
+        <input id="search" type="search" autocomplete="off"
+               placeholder="Hledat: 1854/42, Jičín 2371, st. 412, Robousy…"
+               aria-label="Hledat parcelu nebo katastrální území">
+        <ul id="search-results" class="search-results" hidden></ul>
+    </div>
+
+    <div class="controls">
+        <div class="segmented" role="group" aria-label="Podkladová mapa">
+            <button type="button" data-basemap="osm" class="active">Mapa</button>
+            <button type="button" data-basemap="orto">Letecká</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="toggle-colors" checked> Barvy podle druhu</label>
+        <label class="toggle" title="Oficiální katastrální mapa ČÚZK přes WMS – pro vizuální kontrolu dat">
+            <input type="checkbox" id="toggle-kn"> Kontrola: mapa KN
+        </label>
+    </div>
+</header>
+
+<main class="layout">
+    <div id="map"></div>
+
+    <aside id="panel" class="panel" hidden>
+        <button type="button" class="panel-close" id="panel-close" aria-label="Zavřít">×</button>
+        <div id="panel-content"></div>
+    </aside>
+
+    <div class="legend" id="legend"></div>
+    <div class="status" id="status">Načítám…</div>
+    <div class="hint" id="zoom-hint" hidden>Přibližte mapu pro zobrazení všech parcel</div>
+</main>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
